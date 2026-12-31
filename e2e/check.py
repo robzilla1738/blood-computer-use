@@ -242,7 +242,8 @@ def check_reading_only(tools, start):
     only = Tools("read")
     assert only("act", window=APP, steps=[button("Count")])["refused"]
     assert only("open", app=APP)["refused"]
-    assert only("script", code='tell application "Finder" to empty trash')["refused"]
+    # Harmless if it is ever let through, and then seen: it runs, and the fixture comes to the front.
+    assert only("script", code=f'tell application "{APP}" to activate')["refused"]
     contains(only("view", window=APP)["text"], "Counted")
     only.close()
     assert told()[start:] == []
