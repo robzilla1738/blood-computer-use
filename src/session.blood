@@ -19,7 +19,8 @@ pub struct Session {
     priv seen: Map<u32, Vec<Line>>
 }
 
-/// What a tool says to the agent, with a picture if it took one. When `is_refusal`, it was not done and `text` says why.
+/// What a tool says to the agent, with a picture if it took one. When `is_refusal`, it was not done, or not all
+/// the steps of it were, and `text` says why.
 pub struct Reply {
     pub text: str
     pub picture: Option<Picture> = .None
@@ -199,11 +200,13 @@ priv fn Session.act(mut s: Session, given: std.json.Value) -> Reply needs { Mac,
     let window = s.window_in(given)?
     let steps = steps_in(given)?
     let said = ""
+    let is_refusal = false
     for n in 0..steps.len() {
         let done = try act(mut s, window, steps[n])
         match done {
             .Ok(what) => said.push("${n + 1}. $what\n"),
             .Err(Refusal { message }) => {
+                is_refusal = true
                 said.push("${n + 1}. not done: $message\n")
                 let left = steps.len() - n - 1
                 if left > 0 { said.push("The $left after it were not tried.\n") }
@@ -217,12 +220,12 @@ priv fn Session.act(mut s: Session, given: std.json.Value) -> Reply needs { Mac,
     let new = [found.clone() for found in windows if found.app == window.app && !window.beside.contains(found.id)]
     for found in new { said.push("Opened ${described(found)}.\n") }
     let is_there = for found in windows { if found.id == window.id { break true } } else { false }
-    if is_there { return s.show(window, given, said)? }
+    if is_there { return Reply { is_refusal, ..s.show(window, given, said)? } }
     said.push("The window closed.\n")
     let _ = s.seen.remove(window.id)
-    if new.is_empty() { return reply(said) }
+    if new.is_empty() { return Reply { text: said, is_refusal } }
     let next = s.enter(new[0], [])?
-    s.show(next, given, said)?
+    Reply { is_refusal, ..s.show(next, given, said)? }
 }
 
 priv fn Session.look(mut s: Session, given: std.json.Value) -> Reply needs { Mac } fails { Refusal } {

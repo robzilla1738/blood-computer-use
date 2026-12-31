@@ -79,6 +79,7 @@ test "steps stop at the first that is not done" {
         let s = Session.new("Test", .Ask)
         let reply = s.call("act", given(r#"{"window": "w7", "steps": [{"do": "type", "ref": "e2", "text": "ann@example.com"}, {"do": "click", "name": "Send"}, {"do": "click", "name": "Copy"}]}"#))
         assert reply.text.contains("1. typed into “To”\n")
+        assert reply.is_refusal
         assert reply.text.contains("2. not done: The person said no to this: Click “Send” in Mail.")
         assert reply.text.contains("The 1 after it were not tried.")
         assert did("perform") == 0
@@ -183,4 +184,15 @@ test "a picture comes with the refs asked for" {
 test "every tool has a schema that is JSON" {
     for tool in tools(.Full) { assert std.json.Value.parse(tool.schema)?.is_object() }
     assert tools(.Full).len() == 6
+}
+
+test "a step that is not done makes the call a refusal and keeps the view" {
+    provide { Letter, Says(.No) } {
+        let s = Session.new("Test", .Ask)
+        let reply = s.call("act", given(r#"{"window":"w7","steps":[{"do":"click","name":"Attach"}]}"#))
+        assert reply.text.contains("1. not done") && reply.text.contains("Window w7")
+        assert reply.is_refusal
+        assert reply.json().contains("\"refused\":true")
+        assert !s.call("act", given(r#"{"do":"click","name":"Copy"}"#)).is_refusal
+    }
 }

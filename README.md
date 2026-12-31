@@ -130,7 +130,7 @@ takes a line of JSON for each call and answers with another:
 {"text": "Window w12 of Notes: …", "refused": false}
 ```
 
-A picture comes as `"jpeg"`, in base64.
+A picture comes as `"jpeg"`, in base64. `"refused"` is also true when a step of `act` was not done; the text says which were.
 
 ## From Swift, Python, C and others
 
