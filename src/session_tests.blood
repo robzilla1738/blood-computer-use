@@ -184,3 +184,17 @@ test "every tool has a schema that is JSON" {
     for tool in tools(.Full) { assert std.json.Value.parse(tool.schema)?.is_object() }
     assert tools(.Full).len() == 6
 }
+
+test "waiting for a target counts only matches inside the named container" {
+    let controls = [
+        control(1, 0, "Group", "First", []),
+        control(2, 1, "Button", "Copy", [.Press]),
+        control(3, 0, "Group", "Second", []),
+        control(4, 1, "Button", "Copy", [.Press]),
+    ]
+    assert has_come(controls, given(r#"{"name":"Copy","nth":2}"#))
+    assert !has_come(controls, given(r#"{"name":"Copy","nth":3}"#))
+    assert has_come(controls, given(r#"{"role":"button","within":"e3"}"#))
+    assert !has_come(controls, given(r#"{"role":"button","within":"e1","nth":2}"#))
+    assert !has_come(controls, given(r#"{"role":"button","within":"e9"}"#))
+}

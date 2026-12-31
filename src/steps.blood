@@ -508,7 +508,14 @@ priv fn has_come(controls: [Control], given: std.json.Value) -> bool {
         let thing: Option<u64> = try read_ref(name)
         return thing is .Some(number) && at_ref(controls, number) is .Some(_)
     }
-    !has_target(given) || !matching(controls, text_in(given, ["name"]), text_in(given, ["role"])).is_empty()
+    if !has_target(given) { return true }
+    let (start, end): (u64, u64) = if text_in(given, ["within"]) is .Some(name) {
+        let thing: Option<u64> = try read_ref(name)
+        let .Some(number) = thing else { return false }
+        let .Some(around) = at_ref(controls, number) else { return false }
+        (around + 1, around + 1 + count_inside(controls, around + 1, controls[around].depth))
+    } else { (0, controls.len) }
+    matching(controls[start..end], text_in(given, ["name"]), text_in(given, ["role"])).len() >= count_in(given, "nth", 1, 1_000_000, 1)
 }
 
 priv fn says(controls: [Control], words: str) -> bool {
